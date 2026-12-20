@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="JedaFokus — Pengatur sesi fokus, pencatat gangguan, jeda pemulihan, dan ringkasan harian tanpa login.">
+  <title>JedaFokus — Fokus Terukur &amp; Jeda Pemulihan</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">JF</span>
+        <div>
+          <h1 class="brand-title">JedaFokus</h1>
+          <p class="brand-subtitle">Fokus terukur, catat distraksi, pulih sejenak.</p>
+        </div>
+      </div>
+      <div class="date-pill" id="todayDateLabel" aria-live="polite"></div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Kolom Kiri / Utama: Kontrol Timer & Gangguan -->
+      <section class="card timer-card" aria-labelledby="timerHeading">
+        <div class="card-header-row">
+          <h2 id="timerHeading" class="section-title">Sesi Fokus</h2>
+          <span class="status-badge" id="sessionStatusBadge" data-state="idle">Siap Mulai</span>
+        </div>
+
+        <!-- Input Aktivitas -->
+        <div class="field-group">
+          <label for="activityInput" class="field-label">Aktivitas / Topik (opsional)</label>
+          <input
+            type="text"
+            id="activityInput"
+            class="text-input"
+            maxlength="80"
+            placeholder="Contoh: Belajar Matematika atau Ngoding RPL"
+            autocomplete="off"
+          >
+          <div class="topic-presets" role="group" aria-label="Preset cepat topik">
+            <button type="button" class="topic-chip" data-topic="Belajar">Belajar</button>
+            <button type="button" class="topic-chip" data-topic="Ngoding">Ngoding</button>
+            <button type="button" class="topic-chip" data-topic="Membaca">Membaca</button>
+            <button type="button" class="topic-chip" data-topic="Tugas">Tugas</button>
+          </div>
+        </div>
+
+        <!-- Pilihan Durasi Target -->
+        <div class="field-group">
+          <span class="field-label">Target Durasi</span>
+          <div class="preset-group" role="group" aria-label="Pilihan durasi fokus">
+            <button type="button" class="preset-btn is-active" data-mode="25">25 mnt</button>
+            <button type="button" class="preset-btn" data-mode="45">45 mnt</button>
+            <button type="button" class="preset-btn" data-mode="60">60 mnt</button>
+            <button type="button" class="preset-btn" data-mode="free">Bebas</button>
+          </div>
+        </div>
+
+        <!-- Tampilan Timer Utama -->
+        <div class="timer-stage" id="timerStage">
+          <div class="timer-mode-hint" id="timerModeHint">Target 25 menit</div>
+          <div class="timer-display" id="timerDisplay" aria-live="off">25:00</div>
+          <div class="session-meta-row" id="activeSessionMeta" hidden>
+            <span>Gangguan sesi ini: <strong id="activeDistractionCount">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Mode Jeda Pemulihan (muncul saat gangguan dicatat) -->
+        <div class="recovery-panel" id="recoveryPanel" hidden aria-live="polite">
+          <div class="recovery-header">
+            <span class="recovery-badge">Jeda Pemulihan</span>
+            <span class="recovery-reason" id="recoveryReasonText">Tarik napas sejenak</span>
+          </div>
+          <div class="recovery-timer" id="recoveryDisplay">02:00</div>
+          <div class="recovery-duration-row" role="group" aria-label="Durasi jeda pemulihan">
+            <span class="recovery-opt-label">Durasi jeda:</span>
+            <button type="button" class="recovery-opt-btn" data-recovery-min="1">1 mnt</button>
+            <button type="button" class="recovery-opt-btn is-active" data-recovery-min="2">2 mnt</button>
+            <button type="button" class="recovery-opt-btn" data-recovery-min="3">3 mnt</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" id="skipRecoveryBtn">
+            Lewati / Lanjut Fokus
+          </button>
+        </div>
+
+        <!-- Tombol Kontrol Timer -->
+        <div class="timer-controls" id="timerControls">
+          <button type="button" class="btn btn-primary" id="startBtn">Mulai</button>
+          <button type="button" class="btn btn-secondary" id="pauseResumeBtn" hidden>Jeda</button>
+          <button type="button" class="btn btn-accent" id="finishBtn" hidden>Selesai Sesi</button>
+          <button type="button" class="btn btn-ghost" id="resetBtn">Reset</button>
+        </div>
+
+        <!-- Panel Pencatat Gangguan (tampil saat sesi berjalan) -->
+        <div class="distraction-panel" id="distractionPanel" hidden>
+          <div class="distraction-header">
+            <h3 class="distraction-title">Catat Gangguan</h3>
+            <p class="distraction-desc">Mencatat gangguan otomatis menjeda timer &amp; memulai Jeda Pemulihan.</p>
+          </div>
+
+          <div class="quick-distraction-grid">
+            <button type="button" class="distraction-btn" data-category="Notifikasi / Chat">
+              Notifikasi / Chat
+            </button>
+            <button type="button" class="distraction-btn" data-category="Pindah Tab / Medsos">
+              Pindah Tab / Medsos
+            </button>
+            <button type="button" class="distraction-btn" data-category="Keperluan Mendadak">
+              Keperluan Mendadak
+            </button>
+          </div>
+
+          <form class="custom-distraction-form" id="customDistractionForm">
+            <label for="customDistractionInput" class="sr-only">Alasan gangguan lain</label>
+            <input
+              type="text"
+              id="customDistractionInput"
+              class="text-input"
+              maxlength="60"
+              placeholder="Alasan lain (opsional)..."
+              autocomplete="off"
+            >
+            <button type="submit" class="btn btn-dark">Catat</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Ringkasan Harian, Insight, Riwayat & Ekspor -->
+      <div class="side-column">
+        <section class="card summary-card" aria-labelledby="summaryHeading">
+          <h2 id="summaryHeading" class="section-title">Ringkasan Hari Ini</h2>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Total Fokus</span>
+              <strong class="stat-value" id="statTotalMinutes">0 mnt</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Total Sesi</span>
+              <strong class="stat-value" id="statTotalSessions">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Total Gangguan</span>
+              <strong class="stat-value" id="statTotalDistractions">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Distraksi Terbanyak</span>
+              <strong class="stat-value stat-value-sm" id="statTopCategory">-</strong>
+            </div>
+          </div>
+
+          <div class="insight-box" id="insightBox" aria-live="polite">
+            <span class="insight-tag">Insight</span>
+            <p class="insight-text" id="insightText">Belum ada sesi hari ini. Mulai sesi pertamamu untuk melihat pola fokus dan distraksi.</p>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="copySummaryBtn">Salin Ringkasan</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyLinkBtn">Salin Link</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="resetAllBtn">Reset Semua Data</button>
+          </div>
+        </section>
+
+        <section class="card history-card" aria-labelledby="historyHeading">
+          <div class="card-header-row">
+            <h2 id="historyHeading" class="section-title">Riwayat Sesi Hari Ini</h2>
+            <span class="history-count" id="historyCountLabel">0 sesi</span>
+          </div>
+
+          <div class="history-filters" role="group" aria-label="Filter riwayat sesi">
+            <button type="button" class="filter-chip is-active" data-filter="all">Semua</button>
+            <button type="button" class="filter-chip" data-filter="clean">Tanpa Gangguan</button>
+            <button type="button" class="filter-chip" data-filter="distracted">Ada Gangguan</button>
+          </div>
+          <p class="history-summary-line" id="historySummaryLine">Belum ada sesi tercatat.</p>
+
+          <div id="historyList" class="history-list">
+            <p class="empty-state">Belum ada sesi tercatat hari ini.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="toastNotification" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
